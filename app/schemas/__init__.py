@@ -1,0 +1,116 @@
+from datetime import datetime
+from typing import Optional
+
+from pydantic import BaseModel, Field, EmailStr, ConfigDict
+
+
+# ============== User Schemas ==============
+
+class UserBase(BaseModel):
+    email: EmailStr
+    username: str = Field(..., min_length=1, max_length=100)
+
+
+class UserCreate(UserBase):
+    password: str = Field(..., min_length=6, max_length=72)
+
+
+class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    email: str
+    username: str
+    created_at: datetime
+
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+
+# ============== Token Schemas ==============
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+
+
+class TokenData(BaseModel):
+    user_id: Optional[int] = None
+
+
+# ============== Project Schemas ==============
+
+class ProjectBase(BaseModel):
+    name: str = Field(..., min_length=1, max_length=255)
+    description: Optional[str] = None
+
+
+class ProjectCreate(ProjectBase):
+    pass
+
+
+class ProjectUpdate(BaseModel):
+    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    description: Optional[str] = None
+
+
+class ProjectResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    description: Optional[str]
+    owner_id: int
+    created_at: datetime
+    updated_at: datetime
+    task_count: int = 0
+
+
+class ProjectDetailResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    description: Optional[str]
+    owner_id: int
+    created_at: datetime
+    updated_at: datetime
+    tasks: list["TaskResponse"] = []
+
+
+# ============== Task Schemas ==============
+
+class TaskBase(BaseModel):
+    title: str = Field(..., min_length=1, max_length=255)
+    description: Optional[str] = None
+
+
+class TaskCreate(TaskBase):
+    assignee_id: Optional[int] = None
+
+
+class TaskUpdate(BaseModel):
+    title: Optional[str] = Field(None, min_length=1, max_length=255)
+    description: Optional[str] = None
+    status: Optional[str] = Field(None, pattern="^(todo|in_progress|done)$")
+    assignee_id: Optional[int] = None
+
+
+class TaskResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    description: Optional[str]
+    status: str
+    project_id: int
+    assignee_id: Optional[int]
+    assignee_username: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+
+
+# Update forward references
+ProjectDetailResponse.model_rebuild()
